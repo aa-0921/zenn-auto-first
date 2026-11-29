@@ -73,7 +73,7 @@ function warnIfListicleItemsMissing(title, body) {
   }
 }
 
-// 2つ目の見出し直前（または末尾）に挿入する自己紹介・宣伝ブロック
+// 最初の見出しの最初の段落の直後（または末尾）に挿入する自己紹介・宣伝ブロック
 const ARTICLE_PROMOTION_BLOCK = `
 ✨✨✨✨✨✨✨✨✨✨✨✨✨✨✨✨✨✨✨✨✨✨✨✨
 
@@ -124,28 +124,50 @@ function runGitCommand(cwd, command, args) {
   });
 }
 
-function insertFooterBeforeSecondHeading(body, footer) {
+/**
+ * 最初の見出しの、最初の段落（またはコードブロック・リストなどのひとかたまり）の直後に紹介ブロックを挿入する
+ *
+ * 紹介ブロックを読者の目に早く触れさせるため、1 つ目の見出しのすぐ下の 1 段落を読んだ位置に置く。
+ * コードブロック内の「# コメント」を見出しと誤認しないよう、``` / ~~~ の内外を追う。
+ * 見出しが無い記事は末尾に付ける。
+ */
+function insertFooterAfterFirstParagraph(body, footer) {
   const lines = body.split("\n");
-  let headingCount = 0;
-  // コードブロック内の「# コメント」を見出しと数えないよう、``` / ~~~ の内外を追う
+  const isFence = (l) => /^\s*(```|~~~)/.test(l);
+  const isHeading = (l) => /^\s*#{1,6}\s+/.test(l);
   let inFence = false;
-
+  let first = -1;
   for (let i = 0; i < lines.length; i += 1) {
-    if (/^\s*(```|~~~)/.test(lines[i])) {
+    if (isFence(lines[i])) {
       inFence = !inFence;
       continue;
     }
-    if (!inFence && /^#/.test(lines[i])) {
-      headingCount += 1;
-      if (headingCount === 2) {
-        const before = lines.slice(0, i).join("\n").trimEnd();
-        const after = lines.slice(i).join("\n").trimStart();
-        return `${before}\n\n${footer}\n\n${after}`.trim();
+    if (!inFence && isHeading(lines[i])) {
+      first = i;
+      break;
+    }
+  }
+  if (first === -1) {
+    return body.trimEnd() + "\n\n" + footer;
+  }
+
+  // 見出しの次の空行を飛ばし、最初のかたまり（空行まで）の終わりを探す
+  let i = first + 1;
+  while (i < lines.length && lines[i].trim() === "") i += 1;
+  if (i < lines.length && !isHeading(lines[i])) {
+    inFence = false;
+    for (; i < lines.length; i += 1) {
+      if (isFence(lines[i])) {
+        inFence = !inFence;
+        continue;
       }
+      if (!inFence && (lines[i].trim() === "" || isHeading(lines[i]))) break;
     }
   }
 
-  return `${body.trimEnd()}\n\n${footer}`;
+  const before = lines.slice(0, i).join("\n").trimEnd();
+  const after = lines.slice(i).join("\n").trimStart();
+  return after ? `${before}\n\n${footer}\n\n${after}` : `${before}\n\n${footer}`;
 }
 
 async function main() {
@@ -214,7 +236,7 @@ async function main() {
     }));
   }
 
-  const bodyWithPromotionBlock = insertFooterBeforeSecondHeading(body, ARTICLE_PROMOTION_BLOCK);
+  const bodyWithPromotionBlock = insertFooterAfterFirstParagraph(body, ARTICLE_PROMOTION_BLOCK);
 
   const publishedEnv = process.env.ZENN_PUBLISHED;
   const published =
