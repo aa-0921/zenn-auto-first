@@ -20,6 +20,11 @@ on:
           - random
           - listicle
           - theme
+      publish_now:
+        description: '生成した記事をすぐ公開する（オフにすると下書きで保存し、gradual-publish が1日1件ずつ公開する）'
+        type: boolean
+        required: false
+        default: true
 
 permissions:
   contents: write  # 記事追加後の git push に必要
@@ -30,7 +35,8 @@ jobs:
     env:
       FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: 'true'  # Node 20 非推奨対応（2026年6月以降の既定に先行対応）
       OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
-      ZENN_PUBLISHED: 'false'
+      # 定期実行は下書き（gradual-publish が1日1件公開）。手動実行は publish_now がオンならすぐ公開する
+      ZENN_PUBLISHED: ${{ github.event_name == 'workflow_dispatch' && inputs.publish_now && 'true' || 'false' }}
     steps:
       - name: リポジトリをチェックアウト
         uses: actions/checkout@v4
