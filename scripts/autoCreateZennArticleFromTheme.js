@@ -77,7 +77,7 @@ function warnIfListicleItemsMissing(title, body) {
 const ARTICLE_PROMOTION_BLOCK = `
 ✨✨✨✨✨✨✨✨✨✨✨✨✨✨✨✨✨✨✨✨✨✨✨✨
 
-https://www.youtube.com/@tech-trend-zunda-metan/featured
+https://www.youtube.com/watch?v=3WluiMQhDnA
 
 最新ツール・トレンド情報をずんだもん×めたんが解説するYouTubeチャンネルを運営しています！
 いいね、チャンネル登録してもらえると嬉しいです🙇‍♂️
