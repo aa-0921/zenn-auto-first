@@ -28,7 +28,8 @@ jobs:
       - name: published:false の記事を1件だけ公開してpush
         run: |
           # ファイル名昇順で published: false の記事を1件取得
-          TARGET=$(grep -rl '^published: false' articles/ | sort | head -n 1)
+          # 「published: false # hold」と書いた記事は公開対象から外す
+          TARGET=$(grep -rl '^published: false$' articles/ | sort | head -n 1)
           if [ -z "$TARGET" ]; then
             echo "公開待ち記事はありません。スキップします。"
             exit 0
